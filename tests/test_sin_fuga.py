@@ -22,6 +22,8 @@ N_MUESTRA = 150
 SEMILLA = 2026
 
 
+@unittest.skipUnless(C.CSV_AGR.exists() and C.CSV_INEI.exists(),
+                     "faltan data/processed/dengue_distrito_semanal.csv o la tabla del INEI en data/dataset/")
 class TestSinFuga(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
