@@ -121,4 +121,4 @@ Consultar [PLAN_TRABAJO.md](docs/PLAN_TRABAJO.md) y [DICCIONARIO_DATOS.md](docs/
 
 ## Repositorio y resultados
 
-Los datos originales y procesados están excluidos por `.gitignore`, por lo que **GitHub contiene el procedimiento reproducible, no el CSV original**. Las salidas guardadas de notebooks son evidencias exploratorias; los resultados posteriores del modelo se documentarán cuando hayan sido calculados y contrastados.
+Los datos originales y procesados están excluidos por `.gitignore`, por lo que **GitHub contiene el procedimiento reproducible, no el CSV original**. Las salidas guardadas de notebooks son evidencias exploratorias. Los resultados del modelo se generan con `src/` y quedan en `results/` (no versionado); su interpretación se presenta en el informe del curso.
