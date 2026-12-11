@@ -4,11 +4,11 @@ Proyecto final de **Inteligencia Artificial I (IS-484)**, Universidad Nacional d
 
 **Enfoque:** aprendizaje no supervisado, análisis espaciotemporal del dengue en Perú, con énfasis en Ayacucho.
 
-> **Estado (octubre de 2026):** exploración y agregación epidemiológica inicial realizadas. La ingeniería de características, el entrenamiento de Isolation Forest y la evaluación están pendientes. Una anomalía estadística no equivale a un brote confirmado.
+> **Estado (diciembre de 2026):** exploración, agregación, ingeniería de características, entrenamiento de Isolation Forest y evaluación sin etiquetas realizados (`src/`). Una anomalía estadística no equivale a un brote confirmado.
 
 ## Objetivo
 
-Analizar registros históricos de vigilancia epidemiológica del dengue a escala distrito-semana y, en una etapa posterior, detectar observaciones inusuales mediante Isolation Forest para apoyar el análisis exploratorio de patrones temporales y territoriales.
+Analizar registros históricos de vigilancia epidemiológica del dengue a escala distrito-semana y detectar observaciones inusuales respecto al historial de cada distrito mediante Isolation Forest, con énfasis en Ayacucho, para apoyar el análisis exploratorio de patrones temporales y territoriales.
 
 ## Resultados verificados del avance
 
@@ -22,7 +22,17 @@ Analizar registros históricos de vigilancia epidemiológica del dengue a escala
 | Variables del dataset agrupado | 12 |
 | Registros correspondientes a Ayacucho | 9 946 |
 
-Estos resultados proceden de los notebooks 01 y 02 y de las verificaciones del dataset procesado; aún no constituyen resultados del algoritmo Isolation Forest. La suma de `casos_semanales` es igual a 1 029 421, y la tabla resultante no presenta claves duplicadas en `(ubigeo, ano, semana)`.
+Estos resultados proceden de los notebooks 01 y 02 y de las verificaciones del dataset procesado. La suma de `casos_semanales` es igual a 1 029 421, y la tabla resultante no presenta claves duplicadas en `(ubigeo, ano, semana)`.
+
+## Modelo y evaluación (`src/`)
+
+| Paso | Script | Resultado principal |
+|---|---|---|
+| Malla y variables | `src/caracteristicas.py` | 410 814 observaciones distrito-semana (463 distritos con ≥ 26 semanas con registro); ceros solo dentro de la ventana activa, marcados con `semana_sin_registro` |
+| Isolation Forest | `src/modelo_if.py` | Configuración A (absoluta) y B (relativa al historial del distrito, principal); 300 árboles, `max_samples=256`, semillas 0–9 |
+| Evaluación sin etiquetas | `src/evaluacion.py`, `src/brotes_simulados.py`, `src/figuras.py` | Estabilidad, comparación con puntuación Z y canal endémico (OMS, 2009), eventos documentados y brotes simulados |
+
+Señal para revisión = observación del 1 % superior del puntaje y por encima de lo esperado. Sobre los datos reales no se calculan precisión, recall ni F1, porque no hay etiquetas; la única tasa de detección es la de los brotes simulados.
 
 ## Fuente de los datos
 
@@ -36,6 +46,7 @@ isolation-forest-dengue-peru/
 ├── data/
 │   ├── dataset/           # CSV original local (ignorado por Git)
 │   └── processed/         # CSV agregado generado (ignorado por Git)
+├── src/                 # malla, variables, modelo y evaluación
 ├── notebooks/
 │   ├── 01_exploracion_datos.ipynb
 │   ├── 02_tratamiento_datos.ipynb
@@ -46,7 +57,8 @@ isolation-forest-dengue-peru/
 │   ├── PLAN_TRABAJO.md
 │   └── DICCIONARIO_DATOS.md
 ├── tests/
-│   └── test_processed_dataset.py
+│   ├── test_processed_dataset.py
+│   └── test_sin_fuga.py
 ├── results/              # gráficos y tablas generados localmente
 ├── .gitignore
 ├── requirements.txt
@@ -75,14 +87,31 @@ Seleccionar el intérprete de `.venv` o el kernel `Python (Dengue IF)` en VS Cod
 python -m unittest discover -s tests -v
 ```
 
-5. Más adelante: construir variables temporales (03), entrenar Isolation Forest (04) y evaluar/visualizar resultados (05).
+5. Descargar la tabla de UBIGEO del INEI en `data/dataset/` (ver `data/dataset/README.md`).
+6. Construir la malla y las variables, y comprobar que no usan información futura:
+
+```powershell
+python src/caracteristicas.py
+python -m unittest discover -s tests -v
+```
+
+7. Entrenar Isolation Forest (unos 12 min en CPU) y evaluar:
+
+```powershell
+python src/modelo_if.py
+python src/evaluacion.py
+python src/brotes_simulados.py   # unos 35 min
+python src/figuras.py
+```
+
+Las tablas quedan en `results/tables/` y las figuras en `results/figures/` (ambas ignoradas por Git).
 
 ## Precauciones metodológicas
 
 - `diagnostic` contiene códigos como `A97.0`, `A97.1` y `A97.2`; **no** es un campo de confirmación `C/P/S`. El CSV mostrado no contiene un campo `tipo_dx` para filtrar probables y confirmados.
 - Hay filas idénticas, pero no se eliminan automáticamente: no existe un identificador único que permita afirmar que sean duplicados erróneos.
-- Las 81 196 filas corresponden a semanas **con registros**. Una semana ausente no debe convertirse en cero sin justificar la cobertura de vigilancia.
-- Una semana epidemiológica 53 puede existir y deberá validarse respecto al calendario correspondiente.
+- Las 81 196 filas corresponden a semanas **con registros**. En la malla del modelo, las semanas sin registro se completan con cero solo dentro de la ventana activa de cada distrito y se marcan con `semana_sin_registro`; fuera de esa ventana no se asume ningún valor.
+- Con la regla del calendario epidemiológico, 2009 tiene 52 semanas: los 81 registros en semana 53 de 2009 se conservan como un periodo propio marcado (`sem53_2009`), sin reasignarlos.
 - El conteo de registros no equivale automáticamente a incidencia poblacional ni a brote confirmado.
 - Evitar fuga temporal de información al calcular medias históricas y al separar entrenamiento y evaluación.
 
